@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>숙제 퀘스트</title>
+
+<!-- iOS 홈 화면 앱 설정 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="숙제퀘스트">
+<meta name="theme-color" content="#FFF8EA">
+<link rel="apple-touch-icon" href="icon-180.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --ink:#3A3630; --paper:#FFF8EA; --card:#FFFFFF;
+  --blue:#4A7FE8; --yellow:#FFC93C; --red:#D93B3B; --green:#3EBD8F;
+  --line:#EDE2C8; --muted:#B0A48C; --sub:#8C7F63;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0;}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:'Noto Sans KR',sans-serif;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  max-width:460px; margin:0 auto;
+  min-height:100vh; position:relative;
+  -webkit-user-select:none; user-select:none;
+}
+button{font-family:inherit; -webkit-appearance:none;}
+button:focus-visible{outline:3px solid var(--blue); outline-offset:2px;}
+
+/* 헤더 */
+header{display:flex; align-items:flex-end; justify-content:space-between;
+  padding:calc(22px + env(safe-area-inset-top)) 20px 10px;}
+.eyebrow{font-size:12px; letter-spacing:.12em; color:var(--muted); font-weight:700;}
+h1{font-family:'Jua',sans-serif; font-size:32px; margin:2px 0 0;}
+.star-badge{display:flex; align-items:center; gap:6px; background:#FFF3CE;
+  border:2px solid var(--yellow); border-radius:999px; padding:6px 14px;}
+.star-badge .num{font-family:'Jua'; font-size:20px; color:#B8860B;}
+
+.streak{display:flex; align-items:center; gap:8px; margin:8px 20px 0;
+  padding:10px 14px; background:#FFEFE3; border-radius:14px;
+  font-size:14px; font-weight:500; color:#9C5A2C;}
+
+main{padding:16px 20px; display:flex; flex-direction:column; gap:12px;}
+
+/* 진행바 */
+.prog-label{font-family:'Jua'; font-size:17px; margin-bottom:6px;}
+.prog-track{height:12px; background:#F0E6CF; border-radius:999px; overflow:hidden;}
+.prog-fill{height:100%; background:linear-gradient(90deg,var(--yellow),#FFB13C);
+  border-radius:999px; transition:width .5s cubic-bezier(.3,1.4,.5,1); width:0;}
+
+/* 미션 카드 */
+.mission{position:relative; display:flex; align-items:center; gap:12px;
+  background:var(--card); border:2px solid var(--line); border-radius:18px;
+  padding:18px 16px; text-align:left; cursor:pointer; font-size:16px; width:100%;
+  box-shadow:0 3px 0 var(--line); transition:transform .12s;}
+.mission:active{transform:scale(.98);}
+.mission.done{background:#F6FBF4; border-color:#CFE8D8; box-shadow:0 3px 0 #CFE8D8;}
+.mission .mi{font-size:26px; width:34px; text-align:center;}
+.mission .mt{flex:1; font-weight:500;}
+.mission.done .mt{color:#9BA88F; text-decoration:line-through;}
+.mission .ms{font-family:'Jua'; font-size:14px; color:#C9A227;}
+
+.stamp{position:absolute; right:14px; top:50%;
+  transform:translateY(-50%) rotate(-12deg);
+  font-family:'Jua'; font-size:13px; color:var(--red);
+  border:2.5px solid var(--red); border-radius:50%;
+  width:62px; height:62px; display:flex; align-items:center; justify-content:center;
+  text-align:center; line-height:1.15; padding:4px;
+  background:rgba(255,255,255,.7); mix-blend-mode:multiply;}
+.stamp.animate{animation:stampIn .55s cubic-bezier(.2,2.2,.4,1) both;}
+@keyframes stampIn{
+  0%{opacity:0; transform:translateY(-50%) rotate(-12deg) scale(2.6);}
+  60%{opacity:1; transform:translateY(-50%) rotate(-12deg) scale(.92);}
+  100%{opacity:1; transform:translateY(-50%) rotate(-12deg) scale(1);}
+}
+
+.all-done{background:#FFF3CE; border:2px dashed var(--yellow); border-radius:16px;
+  padding:14px 16px; font-family:'Jua'; font-size:15px; color:#8A6208; text-align:center;}
+.hint{font-size:13px; color:var(--muted); text-align:center; margin:4px 0 0;}
+.hint-sm{font-size:12px; color:var(--muted); margin:8px 0 0; line-height:1.5;}
+.desc{font-size:14px; color:var(--sub); margin:0 0 4px; line-height:1.6;}
+
+/* 보상 */
+.reward{display:flex; align-items:center; gap:12px; background:var(--card);
+  border:2px solid var(--line); border-radius:18px; padding:14px 16px;
+  box-shadow:0 3px 0 var(--line);}
+.reward .rn{font-weight:700; font-size:15px;}
+.reward .rc{font-family:'Jua'; font-size:13px; color:#C9A227; margin-top:2px;}
+.btn-redeem{font-family:'Jua'; font-size:14px; color:#fff; background:var(--blue);
+  border:none; border-radius:12px; padding:10px 14px; cursor:pointer;
+  box-shadow:0 3px 0 #2F5DB8; white-space:nowrap;}
+.btn-redeem.off{background:#D8CFBA; box-shadow:0 3px 0 #C4BBA5;}
+.logbox{background:#FFFDF6; border:2px solid var(--line); border-radius:16px;
+  padding:12px 14px; margin-top:6px;}
+.log-title{font-family:'Jua'; font-size:16px; margin-bottom:8px;}
+.log-row{display:flex; font-size:13px; padding:5px 0; border-top:1px dashed var(--line);}
+.log-row .dt{color:var(--muted); margin-left:auto;}
+
+/* 도장판 */
+.board{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+.bcell{display:flex; flex-direction:column; align-items:center; gap:4px;}
+.bstamp{width:44px; height:44px; border-radius:50%; border:2px dashed #E0D5BC;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Jua'; font-size:8.5px; color:#D0C5AB; text-align:center;
+  line-height:1.1; background:#FFFDF6;}
+.bstamp.on{border:2.5px solid var(--red); color:var(--red);
+  transform:rotate(-10deg); background:#fff;}
+.bstamp.half{border:2px solid var(--yellow); color:#C9A227; font-size:14px;}
+.blabel{font-size:11px; color:var(--muted);}
+.stats{display:flex; gap:10px; margin-top:10px;}
+.stat{flex:1; background:var(--card); border:2px solid var(--line);
+  border-radius:16px; padding:12px 0; text-align:center;}
+.stat .n{font-family:'Jua'; font-size:24px; color:var(--blue);}
+.stat .l{font-size:12px; color:var(--sub); margin-top:2px;}
+
+/* 부모 */
+.gate,.psec{background:var(--card); border:2px solid var(--line); border-radius:18px; padding:16px;}
+.gate .gt{font-family:'Jua'; font-size:20px; margin-bottom:8px;}
+input{border:2px solid var(--line); border-radius:12px; padding:10px 12px;
+  font-family:'Noto Sans KR'; font-size:16px; background:#FFFDF6;
+  outline:none; color:var(--ink); flex:1; min-width:0;}
+.btn-primary{font-family:'Jua'; font-size:14px; color:#fff; background:var(--green);
+  border:none; border-radius:12px; padding:10px 16px; cursor:pointer;
+  box-shadow:0 3px 0 #2E9670; white-space:nowrap;}
+.btn-del{font-size:12px; color:#B4574F; background:#FDEEEC; border:1px solid #F2CFCA;
+  border-radius:10px; padding:6px 10px; cursor:pointer;}
+.erow{display:flex; align-items:center; gap:8px; font-size:14px;
+  padding:8px 0; border-bottom:1px dashed #F0E6CF;}
+.erow span{flex:1;}
+.row{display:flex; gap:8px; margin-top:10px;}
+
+/* 축하 오버레이 */
+.celebrate{position:fixed; inset:0; background:rgba(58,54,48,.55);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  z-index:60; overflow:hidden;}
+.cel-stamp{font-family:'Jua'; font-size:34px; color:var(--red); background:var(--paper);
+  border:5px solid var(--red); border-radius:50%; width:190px; height:190px;
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  transform:rotate(-12deg); line-height:1.2; padding:16px;
+  animation:stampBig .6s cubic-bezier(.2,2.2,.4,1) both;
+  box-shadow:0 8px 40px rgba(0,0,0,.3);}
+@keyframes stampBig{
+  0%{opacity:0; transform:rotate(-12deg) scale(2.6);}
+  60%{opacity:1; transform:rotate(-12deg) scale(.92);}
+  100%{opacity:1; transform:rotate(-12deg) scale(1);}
+}
+.cel-text{font-family:'Jua'; font-size:20px; color:#fff; margin-top:20px;}
+.confetti{position:absolute; top:-10%; animation:confetti linear both;}
+@keyframes confetti{
+  0%{transform:translateY(0) rotate(0);opacity:1;}
+  100%{transform:translateY(110vh) rotate(340deg);opacity:.8;}
+}
+
+/* 토스트 */
+.toast{position:fixed; bottom:calc(96px + env(safe-area-inset-bottom));
+  left:50%; transform:translateX(-50%);
+  background:var(--ink); color:var(--paper); font-size:14px; font-weight:500;
+  padding:12px 18px; border-radius:999px; z-index:70; white-space:nowrap;
+  max-width:88vw; overflow:hidden; text-overflow:ellipsis;
+  animation:toastUp .3s ease both;}
+@keyframes toastUp{from{opacity:0; transform:translate(-50%,12px);}to{opacity:1; transform:translate(-50%,0);}}
+
+/* 하단 탭 */
+nav{position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:460px; display:flex; background:#FFFDF6;
+  border-top:2px solid var(--line); z-index:50;
+  padding-bottom:env(safe-area-inset-bottom);}
+.tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+  padding:10px 0 12px; background:none; border:none; cursor:pointer;
+  color:var(--muted); font-weight:700;}
+.tab .ti{font-size:20px;} .tab .tl{font-size:12px;}
+.tab.on{color:var(--blue);}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important; transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow" id="dateLabel"></div>
+    <h1>숙제 퀘스트</h1>
+  </div>
+  <div class="star-badge">⭐ <span class="num" id="starCount">0</span></div>
+</header>
+
+<div class="streak" id="streakBar">🔥 <span id="streakText"></span></div>
+
+<main id="main"></main>
+
+<nav>
+  <button class="tab on" data-tab="mission"><span class="ti">🗡️</span><span class="tl">미션</span></button>
+  <button class="tab" data-tab="reward"><span class="ti">🎁</span><span class="tl">보상</span></button>
+  <button class="tab" data-tab="board"><span class="ti">📋</span><span class="tl">도장판</span></button>
+  <button class="tab" data-tab="parent"><span class="ti">👨‍👩‍👧</span><span class="tl">부모님</span></button>
+</nav>
+
+<script>
+/* ── 상태 ── */
+const STORAGE_KEY = "homework-quest-v1";
+const DEFAULT_STATE = {
+  missions: [
+    { id:"m1", title:"수학 문제집 2쪽 풀기", icon:"✏️" },
+    { id:"m2", title:"책 20분 읽기", icon:"📖" },
+    { id:"m3", title:"받아쓰기 연습하기", icon:"📝" },
+  ],
+  rewards: [
+    { id:"r1", name:"유튜브/TV 30분 보기", cost:5, icon:"📺" },
+    { id:"r2", name:"좋아하는 간식 고르기", cost:7, icon:"🍦" },
+    { id:"r3", name:"보드게임 한 판 하기", cost:8, icon:"🎲" },
+    { id:"r4", name:"주말 나들이 장소 정하기", cost:20, icon:"🎡" },
+    { id:"r5", name:"문구점에서 5천원 쇼핑", cost:25, icon:"🛍️" },
+  ],
+  stars:0, doneByDate:{}, bonusByDate:{}, redeemLog:[],
+};
+
+let state;
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  state = raw ? Object.assign({}, DEFAULT_STATE, JSON.parse(raw)) : structuredClone(DEFAULT_STATE);
+} catch(e){ state = structuredClone(DEFAULT_STATE); }
+
+function save(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){} }
+
+let tab = "mission";
+let parentUnlocked = false;
+let stampingId = null;
+const gate = { a: 3+Math.floor(Math.random()*6), b: 4+Math.floor(Math.random()*6) };
+
+/* ── 유틸 ── */
+const pad = n => String(n).padStart(2,"0");
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => keyOf(new Date());
+const doneToday = () => state.doneByDate[today()] || [];
+const isAllDone = () => state.missions.length>0 && doneToday().length >= state.missions.length;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function calcStreak(){
+  let streak=0; const d=new Date();
+  for(let i=0;i<365;i++){
+    const k=keyOf(d);
+    const done=state.doneByDate[k]||[];
+    const all=state.missions.length>0 && done.length>=state.missions.length;
+    if(i===0 && !all){ d.setDate(d.getDate()-1); continue; }
+    if(all){ streak++; d.setDate(d.getDate()-1); } else break;
+  }
+  return streak;
+}
+
+let toastTimer=null;
+function showToast(msg){
+  document.querySelectorAll(".toast").forEach(t=>t.remove());
+  const t=document.createElement("div");
+  t.className="toast"; t.textContent=msg;
+  document.body.appendChild(t);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.remove(),2200);
+}
+
+/* ── 축하 ── */
+function celebrateAllDone(){
+  const o=document.createElement("div");
+  o.className="celebrate";
+  let confetti="";
+  for(let i=0;i<14;i++){
+    const emo=["⭐","🎉","✨","🌟"][i%4];
+    confetti+=`<span class="confetti" style="left:${(i*7.3)%100}%;font-size:${22+(i%3)*8}px;animation-duration:${1.8+(i%5)*.3}s;animation-delay:${i*.08}s">${emo}</span>`;
+  }
+  o.innerHTML=`${confetti}<div class="cel-stamp">참 잘했어요</div><div class="cel-text">오늘 미션 올클리어! ⭐ +2</div>`;
+  document.body.appendChild(o);
+  setTimeout(()=>o.remove(),2600);
+}
+
+/* ── 액션 ── */
+function completeMission(id){
+  if(doneToday().includes(id) || stampingId) return;
+  stampingId=id;
+  const t=today();
+  state.doneByDate[t]=[...doneToday(), id];
+  state.stars+=1;
+  const nowAll=isAllDone();
+  if(nowAll && !state.bonusByDate[t]){
+    state.stars+=2; state.bonusByDate[t]=true;
+    setTimeout(celebrateAllDone,700);
+  }
+  save(); render();
+  setTimeout(()=>{ stampingId=null; render(); },900);
+}
+
+function redeem(id){
+  const r=state.rewards.find(x=>x.id===id);
+  if(!r) return;
+  if(state.stars<r.cost){ showToast("별이 조금 더 필요해요! 미션을 완료해 봐요 ⭐"); return; }
+  state.stars-=r.cost;
+  state.redeemLog.unshift({name:r.name, cost:r.cost, date:today()});
+  state.redeemLog=state.redeemLog.slice(0,30);
+  save(); render();
+  showToast(`"${r.name}" 쿠폰을 받았어요! 부모님께 보여주세요 🎉`);
+}
+
+function removeMission(id){ state.missions=state.missions.filter(m=>m.id!==id); save(); render(); }
+function removeReward(id){ state.rewards=state.rewards.filter(r=>r.id!==id); save(); render(); }
+
+function addMission(){
+  const inp=document.getElementById("newMission");
+  const v=inp.value.trim(); if(!v) return;
+  state.missions.push({id:"m"+Date.now(), title:v, icon:"⭐"});
+  save(); render();
+}
+function addReward(){
+  const n=document.getElementById("newRewardName");
+  const c=document.getElementById("newRewardCost");
+  const v=n.value.trim(); if(!v) return;
+  state.rewards.push({id:"r"+Date.now(), name:v, cost:Math.max(1,Number(c.value)||5), icon:"🎁"});
+  save(); render();
+}
+function checkGate(){
+  const v=Number(document.getElementById("gateInput").value);
+  if(v===gate.a*gate.b){ parentUnlocked=true; render(); }
+  else showToast("정답이 아니에요!");
+}
+
+/* ── 렌더 ── */
+function render(){
+  const d=new Date();
+  document.getElementById("dateLabel").textContent=`${d.getFullYear()}. ${pad(d.getMonth()+1)}. ${pad(d.getDate())} 오늘의 모험`;
+  document.getElementById("starCount").textContent=state.stars;
+  const st=calcStreak();
+  document.getElementById("streakText").textContent=
+    st>0 ? `${st}일 연속 올클리어! 대단해요!` : "오늘 미션을 모두 완료하면 불꽃이 켜져요";
+
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+
+  const main=document.getElementById("main");
+  const done=doneToday();
+
+  if(tab==="mission"){
+    const total=state.missions.length;
+    const pct= total? (done.length/total)*100 : 0;
+    let html=`
+      <div>
+        <div class="prog-label">오늘의 미션 ${done.length} / ${total}${isAllDone()?' <span>🏆 올클리어!</span>':''}</div>
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    state.missions.forEach(m=>{
+      const isDone=done.includes(m.id);
+      const isStamping=stampingId===m.id;
+      html+=`
+      <button class="mission ${isDone?'done':''}" onclick="completeMission('${m.id}')">
+        <span class="mi">${m.icon}</span>
+        <span class="mt">${esc(m.title)}</span>
+        <span class="ms">${isDone?'':'+1 ⭐'}</span>
+        ${(isDone||isStamping)?`<span class="stamp ${isStamping?'animate':''}">참 잘했어요</span>`:''}
+      </button>`;
+    });
+    if(isAllDone()) html+=`<div class="all-done">🎉 오늘 미션을 모두 완료했어요! 보너스 별 +2개를 받았어요.</div>`;
+    html+=`<p class="hint">미션을 끝냈으면 카드를 눌러 도장을 받아요!</p>`;
+    main.innerHTML=html;
+  }
+
+  else if(tab==="reward"){
+    let html=`<p class="desc">모은 별로 원하는 보상과 바꿔요. 교환하면 부모님께 보여줄 쿠폰이 생겨요!</p>`;
+    state.rewards.forEach(r=>{
+      const can=state.stars>=r.cost;
+      html+=`
+      <div class="reward">
+        <span class="mi" style="font-size:26px;width:34px;text-align:center">${r.icon}</span>
+        <div style="flex:1">
+          <div class="rn">${esc(r.name)}</div>
+          <div class="rc">⭐ ${r.cost}개</div>
+        </div>
+        <button class="btn-redeem ${can?'':'off'}" onclick="redeem('${r.id}')">${can?'교환하기':'별 부족'}</button>
+      </div>`;
+    });
+    if(state.redeemLog.length){
+      html+=`<div class="logbox"><div class="log-title">내 쿠폰함</div>`;
+      state.redeemLog.slice(0,5).forEach(l=>{
+        html+=`<div class="log-row">🎟️ ${esc(l.name)}<span class="dt">${l.date.slice(5).replace("-","/")}</span></div>`;
+      });
+      html+=`</div>`;
+    }
+    main.innerHTML=html;
+  }
+
+  else if(tab==="board"){
+    let html=`<p class="desc">최근 2주 도장판이에요. 올클리어한 날엔 빨간 도장이 찍혀요!</p><div class="board">`;
+    const d2=new Date();
+    for(let i=13;i>=0;i--){
+      const dd=new Date(d2); dd.setDate(d2.getDate()-i);
+      const k=keyOf(dd);
+      const dn=state.doneByDate[k]||[];
+      const all=state.missions.length>0 && dn.length>=state.missions.length;
+      const some=dn.length>0;
+      html+=`
+      <div class="bcell">
+        <div class="bstamp ${all?'on':some?'half':''}">${all?'참잘했어요':some?'△':''}</div>
+        <div class="blabel">${dd.getMonth()+1}/${dd.getDate()}</div>
+      </div>`;
+    }
+    const bonusDays=Object.values(state.bonusByDate).filter(Boolean).length;
+    html+=`</div>
+    <div class="stats">
+      <div class="stat"><div class="n">${st}</div><div class="l">연속 달성</div></div>
+      <div class="stat"><div class="n">${bonusDays}</div><div class="l">올클리어 일수</div></div>
+      <div class="stat"><div class="n">${state.stars}</div><div class="l">모은 별</div></div>
+    </div>`;
+    main.innerHTML=html;
+  }
+
+  else if(tab==="parent"){
+    if(!parentUnlocked){
+      main.innerHTML=`
+      <div class="gate">
+        <div class="gt">🔒 부모님 확인</div>
+        <p class="desc">어른인지 확인할게요. ${gate.a} × ${gate.b} = ?</p>
+        <div class="row">
+          <input id="gateInput" inputmode="numeric" placeholder="정답 입력">
+          <button class="btn-primary" onclick="checkGate()">확인</button>
+        </div>
+      </div>`;
+      const gi=document.getElementById("gateInput");
+      gi.addEventListener("keydown",e=>{ if(e.key==="Enter") checkGate(); });
+    } else {
+      let mrows="", rrows="";
+      state.missions.forEach(m=>{
+        mrows+=`<div class="erow"><span>${m.icon} ${esc(m.title)}</span><button class="btn-del" onclick="removeMission('${m.id}')">삭제</button></div>`;
+      });
+      state.rewards.forEach(r=>{
+        rrows+=`<div class="erow"><span>${r.icon} ${esc(r.name)} <span style="color:var(--muted)">(⭐${r.cost})</span></span><button class="btn-del" onclick="removeReward('${r.id}')">삭제</button></div>`;
+      });
+      main.innerHTML=`
+      <div class="psec">
+        <div class="log-title">오늘의 미션 관리</div>
+        ${mrows}
+        <div class="row">
+          <input id="newMission" placeholder="예: 일기 쓰기">
+          <button class="btn-primary" onclick="addMission()">추가</button>
+        </div>
+        <p class="hint-sm">팁: 미션은 3~4개가 적당해요. 아이가 20~30분 안에 끝낼 수 있는 양이 좋아요.</p>
+      </div>
+      <div class="psec">
+        <div class="log-title">보상 관리</div>
+        ${rrows}
+        <div class="row">
+          <input id="newRewardName" placeholder="보상 이름" style="flex:2">
+          <input id="newRewardCost" type="number" min="1" value="5" style="flex:0;width:64px">
+          <button class="btn-primary" onclick="addReward()">추가</button>
+        </div>
+        <p class="hint-sm">기준: 하루 올클리어 시 별 5개(미션 3개 + 보너스 2개). 작은 보상은 1~2일, 큰 보상은 일주일치로 잡으면 현실적이에요.</p>
+      </div>
+      <button class="btn-del" style="align-self:flex-start" onclick="parentUnlocked=false;render()">🔒 잠그기</button>`;
+    }
+  }
+}
+
+/* 탭 전환 */
+document.querySelectorAll(".tab").forEach(b=>{
+  b.addEventListener("click",()=>{ tab=b.dataset.tab; render(); });
+});
+
+render();
+</script>
+</body>
+</html>
